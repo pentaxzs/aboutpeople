@@ -112,7 +112,7 @@
               <p class="mt-3 text-sm text-slate-700 flex gap-2">
                   <a href="https://brunch.co.kr/@monglec" class="underline underline-offset-4"> 🖊️brunch </a>
                   <a href="https://www.threads.com/@gen.mongle.c" class="underline underline-offset-4"> @threads </a>
-                  <a href="https://x.com/pentaxzs" class="underline underline-offset-4"> 𝕏 </a>
+                  <a href="https://x.com/pentaxzs" class="underline underline-offset-4"> 𝕏 @pentaxzs </a>
               </p>
             </div>
           </div>
@@ -323,25 +323,47 @@
     const buttons = Array.from(document.querySelectorAll("[data-tab]"));
     const panels = Array.from(document.querySelectorAll("[data-tab-panel]"));
 
-    buttons.forEach(button => {
-      button.addEventListener("click", () => {
-        const selectedTab = button.dataset.tab;
+    function activateTab(selectedTab, { updateHash = true } = {}) {
+      // 모르는 값이면 무시 (현재 탭 유지)
+      if (!buttons.some(button => button.dataset.tab === selectedTab)) return;
 
-        buttons.forEach(currentButton => {
-          const isSelected = currentButton.dataset.tab === selectedTab;
-          currentButton.setAttribute("aria-selected", String(isSelected));
-          currentButton.classList.toggle("border-slate-900", isSelected);
-          currentButton.classList.toggle("text-slate-900", isSelected);
-          currentButton.classList.toggle("border-transparent", !isSelected);
-          currentButton.classList.toggle("text-slate-500", !isSelected);
-        });
-
-        panels.forEach(panel => {
-          const isSelected = panel.dataset.tabPanel === selectedTab;
-          panel.classList.toggle("hidden", !isSelected);
-          panel.setAttribute("aria-hidden", String(!isSelected));
-        });
+      buttons.forEach(currentButton => {
+        const isSelected = currentButton.dataset.tab === selectedTab;
+        currentButton.setAttribute("aria-selected", String(isSelected));
+        currentButton.classList.toggle("border-slate-900", isSelected);
+        currentButton.classList.toggle("text-slate-900", isSelected);
+        currentButton.classList.toggle("border-transparent", !isSelected);
+        currentButton.classList.toggle("text-slate-500", !isSelected);
       });
+
+      panels.forEach(panel => {
+        const isSelected = panel.dataset.tabPanel === selectedTab;
+        panel.classList.toggle("hidden", !isSelected);
+        panel.setAttribute("aria-hidden", String(!isSelected));
+      });
+
+      // 주소창만 갱신 (스크롤/히스토리 영향 없음) — 현재 탭 링크를 그대로 공유 가능
+      if (updateHash && window.location.hash.slice(1) !== selectedTab) {
+        history.replaceState(null, "", "#" + selectedTab);
+      }
+    }
+
+    // #guests 또는 ?tab=guests 로 진입 시 해당 탭을 먼저 활성화
+    function tabFromUrl() {
+      const fromHash = decodeURIComponent(window.location.hash.replace(/^#/, "")).trim();
+      if (fromHash) return fromHash;
+      return (new URLSearchParams(window.location.search).get("tab") || "").trim();
+    }
+
+    buttons.forEach(button => {
+      button.addEventListener("click", () => activateTab(button.dataset.tab));
+    });
+
+    activateTab(tabFromUrl(), { updateHash: false });
+
+    // 뒤로가기 / 해시 직접 변경 대응
+    window.addEventListener("hashchange", () => {
+      activateTab(tabFromUrl(), { updateHash: false });
     });
   });
 </script>
